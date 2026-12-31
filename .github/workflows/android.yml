@@ -1,0 +1,27 @@
+name: Import verified Flutter source
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/android.yml']
+permissions: {}
+jobs:
+  source:
+    if: github.actor == 'kunytsky' && github.repository == 'kunytsky/kp-v06-lab10'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - name: Verify the exact archive and publish the source tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git ls-files | wc -l)" -eq 3
+          echo 'f8bb6d9a7bc3c313c37092b644afd50861f9aa16b6f9a3f84bcdb06bfbb8322d  lab10.zip' | sha256sum -c -
+          unzip -q -n lab10.zip
+          git rm -- lab10.zip
+          git add -f -- .gitignore .metadata analysis_options.yaml android assets ios lib pubspec.lock pubspec.yaml test web
+          test "$(git ls-files | wc -l)" -eq 80
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Розпаковано проєкт Flutter для лабораторної №10'
+          git push origin HEAD:main
