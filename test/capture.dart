@@ -38,14 +38,25 @@ Future<void> mount(WidgetTester t, Widget app, {bool desktop = false}) async {
   await t.pumpAndSettle();
 }
 
+Future<void> waitForImage(WidgetTester t) async {
+  final picture = find.byType(Image);
+  expect(picture, findsOneWidget);
+  final provider = t.widget<Image>(picture).image;
+  final context = t.element(picture);
+  await t.runAsync(
+    () => precacheImage(provider, context).timeout(const Duration(seconds: 5)),
+  );
+  await t.pumpAndSettle();
+  final rendered = t.renderObject<RenderImage>(find.byType(RawImage));
+  expect(rendered.image, isNotNull);
+}
+
 Future<void> snap(WidgetTester t, String name) async {
   if (output.isEmpty) return;
-  // Даю декодеру час завантажити постери та піктограми перед знімком.
-  await t.runAsync(
-    () => Future<void>.delayed(const Duration(milliseconds: 220)),
-  );
-  await t.pump(const Duration(milliseconds: 30));
-  await t.pumpAndSettle();
+  // Робот з’являється тільки у вікні з результатом.
+  if (find.byType(AlertDialog).evaluate().isNotEmpty) {
+    await waitForImage(t);
+  }
   final b = t.renderObject<RenderRepaintBoundary>(find.byKey(rootKey));
   await t.runAsync(() async {
     final image = await b.toImage(pixelRatio: 2);
